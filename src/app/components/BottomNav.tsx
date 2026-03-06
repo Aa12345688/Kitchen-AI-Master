@@ -8,8 +8,6 @@ export function BottomNav() {
   const navItems = [
     { icon: Camera, label: "掃描", path: "/" },
     { icon: Package, label: "冰箱", path: "/inventory" },
-    { icon: Sparkles, label: "AI食譜", path: "/recipes" },
-    { icon: BookOpen, label: "紀錄", path: "/saved" },
     { icon: User, label: "我的", path: "/profile" },
   ];
 

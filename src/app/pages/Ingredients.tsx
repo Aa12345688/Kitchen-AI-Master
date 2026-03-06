@@ -103,18 +103,7 @@ export function Ingredients() {
         )}
       </div>
 
-      {scannedItems.length > 0 && (
-        <div className="fixed bottom-24 left-0 right-0 px-6 z-40 pointer-events-none">
-          <button
-            onClick={() => navigate("/recipes", { state: { preferences: selectedTags.join(", ") } })}
-            className="w-full max-w-lg mx-auto bg-[#00ff88] text-[#0f2e24] py-5 rounded-2xl font-black text-sm uppercase tracking-[0.2em] shadow-[0_15px_35px_rgba(0,255,136,0.3)] active:scale-95 transition-all flex items-center justify-center gap-3 relative pointer-events-auto overflow-hidden group"
-          >
-            <div className="absolute inset-0 bg-white/20 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-out" />
-            <Sparkles size={20} strokeWidth={3} className="relative z-10" />
-            <span className="relative z-10">重啟 AI 系統架構師引擎</span>
-          </button>
-        </div>
-      )}
+
     </div>
   );
 }

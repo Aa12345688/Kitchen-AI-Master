@@ -5,9 +5,7 @@ import { MainLayout } from "./components/MainLayout";
 // Lazy load all page components for code splitting
 const Scanner = lazy(() => import("./pages/Scanner").then(m => ({ default: m.Scanner })));
 const Ingredients = lazy(() => import("./pages/Ingredients").then(m => ({ default: m.Ingredients })));
-const Recipes = lazy(() => import("./pages/Recipes").then(m => ({ default: m.Recipes })));
-const RecipeDetail = lazy(() => import("./pages/RecipeDetail").then(m => ({ default: m.RecipeDetail })));
-const Saved = lazy(() => import("./pages/Saved").then(m => ({ default: m.Saved })));
+
 const Profile = lazy(() => import("./pages/Profile").then(m => ({ default: m.Profile })));
 const Inventory = lazy(() => import("./pages/Inventory").then(m => ({ default: m.Inventory })));
 
@@ -55,30 +53,7 @@ export const router = createBrowserRouter([
           </Suspense>
         ),
       },
-      {
-        path: "recipes",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <Recipes />
-          </Suspense>
-        ),
-      },
-      {
-        path: "recipe/:id",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <RecipeDetail />
-          </Suspense>
-        ),
-      },
-      {
-        path: "saved",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <Saved />
-          </Suspense>
-        ),
-      },
+
       {
         path: "profile",
         element: (

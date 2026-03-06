@@ -8,20 +8,13 @@ export interface ScannedItem {
     category?: string;
     freshness?: number; // 0-10
     expiryDays?: number; // Days until expiry
+    purchaseDate?: number; // timestamp
+    expiryDate?: number; // timestamp
 }
 
-export interface SavedRecipe {
-    id: string;
-    name: string;
-    image: string;
-    time: string;
-    difficulty: string;
-    category: string;
-    description: string;
-    requiredIngredients: string[];
-    savedAt: number;
-    steps?: string[];
-    searchQuery?: string;
+export interface WastedItem extends ScannedItem {
+    wastedAt: number;
+    wastedReason: string;
 }
 
 interface IngredientContextType {
@@ -32,18 +25,17 @@ interface IngredientContextType {
     clearAll: () => void;
     refreshItems: (items: ScannedItem[]) => void;
     addItems: (items: Record<string, number>) => void;
-    // 已儲存食譜
-    savedRecipes: SavedRecipe[];
-    saveRecipe: (recipe: SavedRecipe) => void;
-    removeSavedRecipe: (id: string) => void;
-    isRecipeSaved: (id: string) => boolean;
+    updateItemDates: (id: string, purchaseDate: number, expiryDate: number) => void;
+    wastedItems: WastedItem[];
+    markAsWasted: (id: string, reason?: string) => void;
+    clearWasted: () => void;
 }
 
 const IngredientContext = createContext<IngredientContextType | undefined>(undefined);
 
 export function IngredientProvider({ children }: { children: ReactNode }) {
     const [scannedItems, setScannedItems] = useState<ScannedItem[]>([]);
-    const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>([]);
+    const [wastedItems, setWastedItems] = useState<WastedItem[]>([]);
 
     // Load from localStorage on mount
     useEffect(() => {
@@ -51,9 +43,9 @@ export function IngredientProvider({ children }: { children: ReactNode }) {
         if (saved) {
             try { setScannedItems(JSON.parse(saved)); } catch (e) { console.error("Failed to load saved items", e); }
         }
-        const savedR = localStorage.getItem("savedRecipes");
-        if (savedR) {
-            try { setSavedRecipes(JSON.parse(savedR)); } catch (e) { console.error("Failed to load saved recipes", e); }
+        const savedWasted = localStorage.getItem("wastedItems");
+        if (savedWasted) {
+            try { setWastedItems(JSON.parse(savedWasted)); } catch (e) { console.error("Failed to load wasted items", e); }
         }
     }, []);
 
@@ -63,8 +55,31 @@ export function IngredientProvider({ children }: { children: ReactNode }) {
     }, [scannedItems]);
 
     useEffect(() => {
-        localStorage.setItem("savedRecipes", JSON.stringify(savedRecipes));
-    }, [savedRecipes]);
+        localStorage.setItem("wastedItems", JSON.stringify(wastedItems));
+    }, [wastedItems]);
+
+    // Auto mark as wasted if expired
+    useEffect(() => {
+        const interval = setInterval(() => {
+            const now = Date.now();
+            setScannedItems(prev => {
+                const updated = prev.filter(item => {
+                    if (item.expiryDate && item.expiryDate < now) {
+                        setWastedItems(w => [...w, { ...item, wastedAt: now, wastedReason: "已過期 (自動標記)" }]);
+                        return false;
+                    }
+                    return true;
+                });
+                return prev.length === updated.length ? prev : updated;
+            });
+        }, 1000 * 60); // check every minute
+        return () => clearInterval(interval);
+    }, []);
+    useEffect(() => {
+        localStorage.setItem("scannedIngredients", JSON.stringify(scannedItems));
+    }, [scannedItems]);
+
+
 
     const addItem = (item: Partial<ScannedItem>) => {
         setScannedItems(prev => {
@@ -81,6 +96,8 @@ export function IngredientProvider({ children }: { children: ReactNode }) {
                 name: item.name || "Unknown",
                 quantity: item.quantity || 1,
                 timestamp: Date.now(),
+                purchaseDate: Date.now(),
+                expiryDate: Date.now() + 7 * 24 * 60 * 60 * 1000, // 預設7天過期
                 ...item
             }];
         });
@@ -102,7 +119,9 @@ export function IngredientProvider({ children }: { children: ReactNode }) {
                         id: (Date.now() + Math.random()).toString(),
                         name,
                         quantity,
-                        timestamp: Date.now()
+                        timestamp: Date.now(),
+                        purchaseDate: Date.now(),
+                        expiryDate: Date.now() + 7 * 24 * 60 * 60 * 1000,
                     });
                 }
             });
@@ -128,23 +147,26 @@ export function IngredientProvider({ children }: { children: ReactNode }) {
 
     const refreshItems = (items: ScannedItem[]) => setScannedItems(items);
 
-    const saveRecipe = (recipe: SavedRecipe) => {
-        setSavedRecipes(prev => {
-            if (prev.find(r => r.id === recipe.id)) return prev; // 避免重複
-            return [{ ...recipe, savedAt: Date.now() }, ...prev];
+    const markAsWasted = (id: string, reason: string = "手動標記腐爛/刪除") => {
+        setScannedItems(prev => {
+            const item = prev.find(i => i.id === id);
+            if (item) {
+                setWastedItems(w => [...w, { ...item, wastedAt: Date.now(), wastedReason: reason }]);
+            }
+            return prev.filter(i => i.id !== id);
         });
     };
 
-    const removeSavedRecipe = (id: string) => {
-        setSavedRecipes(prev => prev.filter(r => r.id !== id));
-    };
+    const clearWasted = () => setWastedItems([]);
 
-    const isRecipeSaved = (id: string) => savedRecipes.some(r => r.id === id);
+    const updateItemDates = (id: string, purchaseDate: number, expiryDate: number) => {
+        setScannedItems(prev => prev.map(item => item.id === id ? { ...item, purchaseDate, expiryDate } : item));
+    };
 
     return (
         <IngredientContext.Provider value={{
             scannedItems, addItem, addItems, updateQuantity, removeItem, clearAll, refreshItems,
-            savedRecipes, saveRecipe, removeSavedRecipe, isRecipeSaved,
+            updateItemDates, wastedItems, markAsWasted, clearWasted
         }}>
             {children}
         </IngredientContext.Provider>
